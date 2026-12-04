@@ -1,0 +1,83 @@
+import {fresh, cost} from './store.js';
+import {attributes, skills, schools, techniques} from './data.js';
+
+const dice = [4, 6, 8, 10, 12];
+const affiliationValues = ['solo', 'pair', 'team', 'balanced'];
+const plain = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const text = (value, limit = 100) => typeof value === 'string' ? value.trim().slice(0, limit) : '';
+const die = value => {
+  const parsed = typeof value === 'string' && /^d(?:4|6|8|10|12)$/i.test(value) ? Number(value.slice(1)) : value;
+  return dice.includes(parsed) ? parsed : null;
+};
+const aliases = { 'Магия Марута': 'Магия Марут' };
+const schoolByPower = { kinetic: 'kin', empathy: 'emp', metabolism: 'body', psychometabolism: 'body' };
+
+/** Returns {state, warnings}; throws for malformed data, never mutates the input. */
+export function importBuilder(payload) {
+  if (!plain(payload)) throw Error('Файл не содержит объект черновика.');
+  const current = payload.kind === 'raasha-constellation' && payload.version === 1;
+  const forge = payload.version === 1 && plain(payload.draft) && !payload.kind;
+  const claude = payload.format === 'skazy-kalashtar-builder' && plain(payload.build);
+  if (!current && !forge && !claude) throw Error('Формат файла не распознан.');
+  const source = current ? payload.state : forge ? payload.draft : payload.build;
+  if (!plain(source)) throw Error('В файле отсутствует лист персонажа.');
+  const result = fresh();
+  const warnings = [];
+  const notes = [];
+  const setDice = (target, entries, allowed, label) => {
+    if (!Array.isArray(entries)) throw Error(`Некорректный раздел «${label}».`);
+    for (const [rawName, rawDie] of entries.slice(0, 150)) {
+      const name = aliases[rawName] || rawName;
+      const score = die(rawDie);
+      if (!score) throw Error(`Некорректная кость в разделе «${label}».`);
+      if (allowed.includes(name)) target[name] = score;
+      else if (text(rawName)) notes.push(`${label}: ${text(rawName)} d${score}`);
+    }
+  };
+  result.name = text(current ? source.name : forge ? source.name : payload.draft?.name, 70) || 'Импортированный лист';
+  if (current || forge) {
+    const attrs = current ? source.attrs : source.attributes;
+    if (!plain(attrs) || !plain(source.skills)) throw Error('В черновике не найдены характеристики или навыки.');
+    setDice(result.attrs, Object.entries(attrs), attributes, 'Характеристика');
+    setDice(result.skills, Object.entries(source.skills), skills, 'Навык');
+    if (!Array.isArray(source.dist)) throw Error('Некорректные личные черты.');
+    result.dist = result.dist.map((_, i) => text(current ? source.dist[i] : source.dist[i]?.name));
+    if (forge) source.dist.slice(0, 3).forEach(item => { if (text(item?.name) && die(item?.die) !== 4) notes.push(`Оценка личной черты: ${text(item.name)} d${die(item.die)}`); });
+    result.affiliation = affiliationValues.includes(source.affiliation) ? source.affiliation : 'solo';
+    if (!affiliationValues.includes(source.affiliation)) warnings.push('Принадлежности нужно проверить: поставлен временный вариант для действия в одиночку.');
+    if (current) {
+      if (!plain(source.powers) || !Array.isArray(source.techniques)) throw Error('Некорректные силы или приёмы.');
+      for (const [id, value] of Object.entries(source.powers)) {
+        if (!schools.some(s => s.id === id && s.power) || !(value === 0 || [6, 8, 10, 12].includes(value))) throw Error('В черновике есть неизвестная сила или оценка.');
+        if (value) result.powers[id] = value;
+      }
+      if (source.techniques.length > 3 || source.techniques.some(id => typeof id !== 'string' || !techniques.some(t => t.id === id))) throw Error('В черновике есть неизвестные приёмы или превышен лимит трёх приёмов.');
+      result.techniques = [...new Set(source.techniques)];
+      result.notes = text(source.notes, 6000);
+    }
+  } else {
+    if (!Array.isArray(source.attrs) || !Array.isArray(source.skills) || !Array.isArray(source.traits) || !Array.isArray(source.buys)) throw Error('В старом листе отсутствует один из основных разделов.');
+    setDice(result.attrs, source.attrs.map(x => [x.name, x.die]), attributes, 'Характеристика');
+    setDice(result.skills, source.skills.map(x => [x.name, x.die]), skills, 'Навык');
+    result.dist = result.dist.map((_, i) => text(source.traits[i]?.text));
+    source.traits.slice(0, 3).forEach(item => { if (text(item?.text)) notes.push(`Оценка личной черты: ${text(item.text)} ${text(item.die)}`); });
+    if (source.kit) { notes.push(`Прежние принадлежности: ${JSON.stringify(source.kit).slice(0, 500)}`); warnings.push('Принадлежности сохранены в заметках, новый набор нужно выбрать вручную.'); }
+  }
+  if (forge || claude) {
+    const purchases = forge ? Object.entries(plain(source.purchases) ? source.purchases : {}).map(([id, value]) => ({id, value})) : source.buys.map(x => ({id:x.cardId || x.id, value:x.die, name:x.name, type:x.type}));
+    for (const item of purchases.slice(0, 150)) {
+      const power = schoolByPower[item.id];
+      if (power && die(item.value)) result.powers[power] = die(item.value);
+      else if (techniques.some(t => t.id === item.id) && result.techniques.length < 3) result.techniques.push(item.id);
+      else notes.push(`Прежняя покупка: ${text(item.name) || text(item.id)} ${text(String(item.value ?? ''))}`);
+    }
+    if (forge && text(source.notes, 6000)) notes.unshift(text(source.notes, 6000));
+    if (claude && text(payload.notes?.general, 6000)) notes.unshift(text(payload.notes.general, 6000));
+    warnings.push('Цены и стартовые оценки в новой версии отличаются. Проверь импортированные покупки и бюджет.');
+    warnings.push('Старые дополнительные школы, предметы, отложенные идеи и другие данные сохранены в исходном JSON; не удаляй его.');
+    result.notes = notes.join('\n').slice(0, 6000);
+  }
+  if (result.techniques.includes('grip') && !result.powers.kin) warnings.push('«Точный захват» требует психокинетики; проверь лист.');
+  if (cost(result, techniques) > 60) warnings.push('Суммарная стоимость превышает пробный бюджет 60 очков.');
+  return {state: result, warnings};
+}
