@@ -1,0 +1,6 @@
+import {attributes,skills,steps} from './data.js';
+const key='raasha-constellation-v1';
+export function fresh(){return {name:'Рааша Шаадрин',attrs:Object.fromEntries(attributes.map((n,i)=>[n,[8,6,6,4][i]])),skills:Object.fromEntries(skills.map((n,i)=>[n,[8,6,6,6][i]||4])),dist:['','',''],affiliation:'solo',powers:{},techniques:[],notes:''};}
+export function load(){try{const x=JSON.parse(localStorage.getItem(key));if(x&&x.attrs&&x.skills&&Array.isArray(x.techniques))return {...fresh(),...x};}catch{}return fresh()}
+export function save(s){try{localStorage.setItem(key,JSON.stringify(s));return true}catch{return false}}
+export function cost(s,techniques){const sum=values=>Object.values(values).reduce((a,die)=>a+[6,8,10,12].filter(d=>d<=die).reduce((v,d)=>v+steps[d],0),0);let total=0;let attrCredit=[8,6,6,4].flatMap(d=>[6,8,10,12].filter(x=>x<=d)).reduce((a,d)=>a+steps[d],0);let skillCredit=[8,6,6,6].flatMap(d=>[6,8,10,12].filter(x=>x<=d)).reduce((a,d)=>a+steps[d],0);total=Math.max(0,sum(s.attrs)-attrCredit)+Math.max(0,sum(s.skills)-skillCredit);for(const n of Object.values(s.powers))if(n)for(const d of [6,8,10,12])if(d<=n)total+=({6:5,8:4,10:6,12:8})[d];total+=s.techniques.reduce((a,id)=>a+(techniques.find(t=>t.id===id)?.cost||0),0);return total}
