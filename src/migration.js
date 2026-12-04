@@ -53,7 +53,8 @@ export function importBuilder(payload) {
       }
       if (source.techniques.length > 3 || source.techniques.some(id => typeof id !== 'string' || !techniques.some(t => t.id === id))) throw Error('В черновике есть неизвестные приёмы или превышен лимит трёх приёмов.');
       result.techniques = [...new Set(source.techniques)];
-      result.notes = text(source.notes, 6000);
+      result.notes = [text(source.notes, 6000), ...notes].filter(Boolean).join('\n').slice(0, 6000);
+      if (notes.length) warnings.push('Неизвестные черты перенесены в заметки, проверь их.');
     }
   } else {
     if (!Array.isArray(source.attrs) || !Array.isArray(source.skills) || !Array.isArray(source.traits) || !Array.isArray(source.buys)) throw Error('В старом листе отсутствует один из основных разделов.');
