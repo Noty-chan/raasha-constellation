@@ -38,6 +38,7 @@ export function importBuilder(payload) {
   if (current || forge) {
     const attrs = current ? source.attrs : source.attributes;
     if (!plain(attrs) || !plain(source.skills)) throw Error('В черновике не найдены характеристики или навыки.');
+    if (current && (!attributes.every(name => Object.hasOwn(attrs, name)) || !skills.every(name => Object.hasOwn(source.skills, name)))) throw Error('В черновике не хватает обязательных характеристик или навыков.');
     setDice(result.attrs, Object.entries(attrs), attributes, 'Характеристика');
     setDice(result.skills, Object.entries(source.skills), skills, 'Навык');
     if (!Array.isArray(source.dist)) throw Error('Некорректные личные черты.');
@@ -54,6 +55,7 @@ export function importBuilder(payload) {
       if (source.techniques.length > 3 || source.techniques.some(id => typeof id !== 'string' || !techniques.some(t => t.id === id))) throw Error('В черновике есть неизвестные приёмы или превышен лимит трёх приёмов.');
       result.techniques = [...new Set(source.techniques)];
       result.notes = [text(source.notes, 6000), ...notes].filter(Boolean).join('\n').slice(0, 6000);
+      if (plain(source.legacyArchive)) result.legacyArchive = source.legacyArchive;
       if (notes.length) warnings.push('Неизвестные черты перенесены в заметки, проверь их.');
     }
   } else {
@@ -75,7 +77,8 @@ export function importBuilder(payload) {
     if (forge && text(source.notes, 6000)) notes.unshift(text(source.notes, 6000));
     if (claude && text(payload.notes?.general, 6000)) notes.unshift(text(payload.notes.general, 6000));
     warnings.push('Цены и стартовые оценки в новой версии отличаются. Проверь импортированные покупки и бюджет.');
-    warnings.push('Старые дополнительные школы, предметы, отложенные идеи и другие данные сохранены в исходном JSON; не удаляй его.');
+    result.legacyArchive = payload;
+    warnings.push('Исходные данные вложены в новый JSON для сохранности; сохранить старый файл тоже полезно. Неперенесённые покупки нужно проверить.');
     result.notes = notes.join('\n').slice(0, 6000);
   }
   if (result.techniques.includes('grip') && !result.powers.kin) warnings.push('«Точный захват» требует психокинетики; проверь лист.');
