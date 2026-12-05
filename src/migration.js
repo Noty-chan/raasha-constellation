@@ -1,3 +1,4 @@
+import {extras} from './extras.js';
 import {extractCustomCatalog} from './custom-migration.js';
 import {fresh, cost} from './store.js';
 import {attributes, skills, schools, techniques} from './data.js';
@@ -57,6 +58,7 @@ export function importBuilder(payload) {
       }
       if (source.techniques.length > 3 || source.techniques.some(id => typeof id !== 'string' || (!techniques.some(t => t.id === id) && !(Array.isArray(source.customEntries)&&source.customEntries.slice(0,30).some(t=>t?.id===id&&t.kind==='sfx'))))) throw Error('В черновике есть неизвестные приёмы или превышен лимит трёх приёмов.');
       result.techniques = [...new Set(source.techniques)];
+      if(source.extras!==undefined){if(!Array.isArray(source.extras)||source.extras.some(id=>!extras.some(item=>item.id===id)))throw Error('В черновике есть неизвестные дополнительные возможности.');result.extras=[...new Set(source.extras)];}
       result.notes = [text(source.notes, 6000), ...notes].filter(Boolean).join('\n').slice(0, 6000);
       if (plain(source.legacyArchive)) result.legacyArchive = source.legacyArchive;
       if (Array.isArray(source.customEntries)) result.customEntries=source.customEntries.slice(0,30).filter(plain).map(item=>({id:text(item.id,100),kind:['idea','school','sfx'].includes(item.kind)?item.kind:'idea',school:text(item.school,100),cost:Math.max(0,Math.min(99,Number(item.cost)||0)),name:text(item.name,100),desc:text(item.desc,1000)}));
@@ -75,6 +77,7 @@ export function importBuilder(payload) {
     for (const item of purchases.slice(0, 150)) {
       const power = schoolByPower[item.id];
       if (power && die(item.value)) result.powers[power] = die(item.value);
+      else if (extras.some(x => x.id === 'extra-'+item.id || x.id === 'extra-prior-'+item.id)) result.extras.push(extras.find(x => x.id === 'extra-'+item.id || x.id === 'extra-prior-'+item.id).id);
       else if (techniques.some(t => t.id === item.id || t.id === 'prior-'+item.id) && result.techniques.length < 3) result.techniques.push(techniques.find(t => t.id === item.id || t.id === 'prior-'+item.id).id);
       else notes.push(`Прежняя покупка: ${text(item.name) || text(item.id)} ${text(String(item.value ?? ''))}`);
     }

@@ -1,6 +1,7 @@
+import {extras} from './extras.js';
 import {attributes,skills,steps} from './data.js';
 const key='raasha-constellation-v1';
-export function fresh(){return {name:'Рааша Шаадрин',attrs:Object.fromEntries(attributes.map((n,i)=>[n,[8,6,6,4][i]])),skills:Object.fromEntries(skills.map((n,i)=>[n,[8,6,6,6][i]||4])),dist:['','',''],affiliation:'solo',powers:{},techniques:[],notes:'',customEntries:[]};}
+export function fresh(){return {name:'Рааша Шаадрин',attrs:Object.fromEntries(attributes.map((n,i)=>[n,[8,6,6,4][i]])),skills:Object.fromEntries(skills.map((n,i)=>[n,[8,6,6,6][i]||4])),dist:['','',''],affiliation:'solo',powers:{},techniques:[],notes:'',customEntries:[],extras:[]};}
 export let loadWarning = '';
 let invalidRaw = null;
 export function load(){
@@ -12,6 +13,7 @@ export function load(){
     const validObject=v=>v&&typeof v==='object'&&!Array.isArray(v);
     if(!validObject(x)||!validObject(x.attrs)||!validObject(x.skills)||!validObject(x.powers)||!Array.isArray(x.dist)||!Array.isArray(x.techniques))throw Error('invalid');
     const validDie=d=>[4,6,8,10,12].includes(d);
+    if(x.extras!==undefined&&(!Array.isArray(x.extras)||x.extras.some(id=>typeof id!=='string')))throw Error('invalid');
     if(x.customEntries!==undefined&&(!Array.isArray(x.customEntries)||x.customEntries.length>30||x.customEntries.some(item=>!validObject(item)||typeof item.name!=='string'||typeof item.desc!=='string')))throw Error('invalid');
     if(Object.keys(x.attrs).some(name=>!attributes.includes(name))||Object.keys(x.skills).some(name=>!skills.includes(name))||Object.values(x.attrs).some(d=>!validDie(d))||Object.values(x.skills).some(d=>!validDie(d))||Object.values(x.powers).some(d=>![0,6,8,10,12].includes(d))||x.dist.some(v=>typeof v!=='string')||x.techniques.some(v=>typeof v!=='string'))throw Error('invalid');
     const initial=fresh();
@@ -49,6 +51,7 @@ export function cost(s,techniques){
   }
   let total=price(s.attrs,[8,6,6,4])+price(s.skills,[8,6,6,6]);
   for(const n of Object.values(s.powers))if(n)for(const d of [6,8,10,12])if(d<=n)total+=({6:5,8:4,10:6,12:8})[d];
+  total+=(Array.isArray(s.extras)?s.extras:[]).reduce((sum,id)=>sum+(extras.find(item=>item.id===id)?.cost||0),0);
   total+=s.techniques.reduce((a,id)=>a+(s.customEntries?.find(t=>t.id===id)?.cost ?? techniques.find(t=>t.id===id)?.cost ?? 0),0);return total;
 }
 export function baseComplete(s){
