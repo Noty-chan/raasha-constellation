@@ -38,7 +38,8 @@ export function importBuilder(payload) {
   if (current || forge) {
     const attrs = current ? source.attrs : source.attributes;
     if (!plain(attrs) || !plain(source.skills)) throw Error('В черновике не найдены характеристики или навыки.');
-    if (current && (!attributes.every(name => Object.hasOwn(attrs, name)) || !skills.every(name => Object.hasOwn(source.skills, name)))) throw Error('В черновике не хватает обязательных характеристик или навыков.');
+    if (current && !attributes.every(name => Object.hasOwn(attrs, name))) throw Error('В черновике не хватает обязательных характеристик.');
+    if (current && !skills.every(name => Object.hasOwn(source.skills, name))) { for (const name of skills) result.skills[name]=4; warnings.push('Отсутствующие навыки добавлены с d4.'); }
     setDice(result.attrs, Object.entries(attrs), attributes, 'Характеристика');
     setDice(result.skills, Object.entries(source.skills), skills, 'Навык');
     if (!Array.isArray(source.dist)) throw Error('Некорректные личные черты.');

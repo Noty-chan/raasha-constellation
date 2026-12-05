@@ -1,7 +1,23 @@
 import {attributes,skills,steps} from './data.js';
 const key='raasha-constellation-v1';
 export function fresh(){return {name:'Рааша Шаадрин',attrs:Object.fromEntries(attributes.map((n,i)=>[n,[8,6,6,4][i]])),skills:Object.fromEntries(skills.map((n,i)=>[n,[8,6,6,6][i]||4])),dist:['','',''],affiliation:'solo',powers:{},techniques:[],notes:''};}
-export function load(){try{const x=JSON.parse(localStorage.getItem(key));if(x&&x.attrs&&x.skills&&Array.isArray(x.techniques))return {...fresh(),...x};}catch{}return fresh()}
+export let loadWarning = '';
+export function load(){
+  try {
+    const raw=localStorage.getItem(key);
+    if(!raw)return fresh();
+    const x=JSON.parse(raw);
+    const validObject=v=>v&&typeof v==='object'&&!Array.isArray(v);
+    if(!validObject(x)||!validObject(x.attrs)||!validObject(x.skills)||!validObject(x.powers)||!Array.isArray(x.dist)||!Array.isArray(x.techniques))throw Error('invalid');
+    const validDie=d=>[4,6,8,10,12].includes(d);
+    if(Object.values(x.attrs).some(d=>!validDie(d))||Object.values(x.skills).some(d=>!validDie(d))||Object.values(x.powers).some(d=>![0,6,8,10,12].includes(d))||x.dist.some(v=>typeof v!=='string')||x.techniques.some(v=>typeof v!=='string'))throw Error('invalid');
+    const initial=fresh();
+    return {...initial,...x,attrs:{...initial.attrs,...x.attrs},skills:{...initial.skills,...x.skills}};
+  } catch {
+    loadWarning='Сохранение повреждено. Создан временный лист; исходные данные пока остаются в браузере.';
+    return fresh();
+  }
+}
 export function save(s){try{localStorage.setItem(key,JSON.stringify(s));return true}catch{return false}}
 export function cost(s,techniques){
   const value=die=>[6,8,10,12].filter(d=>d<=die).reduce((sum,d)=>sum+steps[d],0);
