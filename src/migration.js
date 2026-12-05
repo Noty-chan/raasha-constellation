@@ -10,7 +10,7 @@ const die = value => {
   return dice.includes(parsed) ? parsed : null;
 };
 const aliases = { 'Магия Марута': 'Магия Марут' };
-const schoolByPower = { kinetic: 'kin', empathy: 'emp', metabolism: 'body', psychometabolism: 'body' };
+const schoolByPower = { kinetic: 'kin', empathy: 'emp', metabolism: 'body', psychometabolism: 'body', 'pk-gift': 'kin', 'emp-gift': 'emp', 'pm-gift': 'body' };
 
 /** Returns {state, warnings}; throws for malformed data, never mutates the input. */
 export function importBuilder(payload) {

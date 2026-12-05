@@ -22,6 +22,21 @@ export function load(){
   }
 }
 export function save(s){try{if(invalidRaw!==null){localStorage.setItem(key+'-recovery-'+Date.now(),invalidRaw);invalidRaw=null}localStorage.setItem(key,JSON.stringify(s));return true}catch{return false}}
+export function recoveryCopies(){
+  try {
+    const copies=[];
+    if(invalidRaw!==null)copies.push({id:key,label:'Текущее повреждённое сохранение'});
+    for(let i=0;i<localStorage.length;i++){
+      const id=localStorage.key(i);
+      if(id?.startsWith(key+'-recovery-'))copies.push({id,label:'Копия от '+new Date(Number(id.slice((key+'-recovery-').length))).toLocaleString('ru-RU')});
+    }
+    return copies.reverse();
+  } catch {return []}
+}
+export function readRecovery(id){
+  if(id!==key&&!id.startsWith(key+'-recovery-'))return null;
+  try{return localStorage.getItem(id)}catch{return null}
+}
 export function cost(s,techniques){
   const value=die=>[6,8,10,12].filter(d=>d<=die).reduce((sum,d)=>sum+steps[d],0);
   function price(values,free){
