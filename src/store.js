@@ -1,6 +1,6 @@
 import {attributes,skills,steps} from './data.js';
 const key='raasha-constellation-v1';
-export function fresh(){return {name:'Рааша Шаадрин',attrs:Object.fromEntries(attributes.map((n,i)=>[n,[8,6,6,4][i]])),skills:Object.fromEntries(skills.map((n,i)=>[n,[8,6,6,6][i]||4])),dist:['','',''],affiliation:'solo',powers:{},techniques:[],notes:''};}
+export function fresh(){return {name:'Рааша Шаадрин',attrs:Object.fromEntries(attributes.map((n,i)=>[n,[8,6,6,4][i]])),skills:Object.fromEntries(skills.map((n,i)=>[n,[8,6,6,6][i]||4])),dist:['','',''],affiliation:'solo',powers:{},techniques:[],notes:'',customEntries:[]};}
 export let loadWarning = '';
 let invalidRaw = null;
 export function load(){
@@ -12,6 +12,7 @@ export function load(){
     const validObject=v=>v&&typeof v==='object'&&!Array.isArray(v);
     if(!validObject(x)||!validObject(x.attrs)||!validObject(x.skills)||!validObject(x.powers)||!Array.isArray(x.dist)||!Array.isArray(x.techniques))throw Error('invalid');
     const validDie=d=>[4,6,8,10,12].includes(d);
+    if(x.customEntries!==undefined&&(!Array.isArray(x.customEntries)||x.customEntries.length>30||x.customEntries.some(item=>!validObject(item)||typeof item.name!=='string'||typeof item.desc!=='string')))throw Error('invalid');
     if(Object.keys(x.attrs).some(name=>!attributes.includes(name))||Object.keys(x.skills).some(name=>!skills.includes(name))||Object.values(x.attrs).some(d=>!validDie(d))||Object.values(x.skills).some(d=>!validDie(d))||Object.values(x.powers).some(d=>![0,6,8,10,12].includes(d))||x.dist.some(v=>typeof v!=='string')||x.techniques.some(v=>typeof v!=='string'))throw Error('invalid');
     const initial=fresh();
     invalidRaw=null;

@@ -1,3 +1,4 @@
+import {extractCustomCatalog} from './custom-migration.js';
 import {fresh, cost} from './store.js';
 import {attributes, skills, schools, techniques} from './data.js';
 
@@ -57,6 +58,7 @@ export function importBuilder(payload) {
       result.techniques = [...new Set(source.techniques)];
       result.notes = [text(source.notes, 6000), ...notes].filter(Boolean).join('\n').slice(0, 6000);
       if (plain(source.legacyArchive)) result.legacyArchive = source.legacyArchive;
+      if (Array.isArray(source.customEntries)) result.customEntries=source.customEntries.slice(0,30).filter(plain).map(item=>({name:text(item.name,100),desc:text(item.desc,1000)}));
       if (notes.length) warnings.push('Неизвестные черты перенесены в заметки, проверь их.');
     }
   } else {
@@ -78,6 +80,10 @@ export function importBuilder(payload) {
     if (forge && text(source.notes, 6000)) notes.unshift(text(source.notes, 6000));
     if (claude && text(payload.notes?.general, 6000)) notes.unshift(text(payload.notes.general, 6000));
     warnings.push('Цены и стартовые оценки в новой версии отличаются. Проверь импортированные покупки и бюджет.');
+    const custom=extractCustomCatalog(payload);
+    result.customEntries=[...custom.schools.map(s=>({name:'Школа: '+s.name,desc:s.desc})),...custom.cards.map(c=>({name:c.name,desc:c.desc}))].slice(0,30);
+    warnings.push(...custom.warnings);
+    if(custom.schools.length+custom.cards.length>30)warnings.push('Часть записей остаётся только в исходном архиве из-за лимита листа.');
     result.legacyArchive = payload;
     warnings.push('Исходные данные вложены в новый JSON для сохранности; сохранить старый файл тоже полезно. Неперенесённые покупки нужно проверить.');
     result.notes = notes.join('\n').slice(0, 6000);
