@@ -72,7 +72,7 @@ export function importBuilder(payload) {
     for (const item of purchases.slice(0, 150)) {
       const power = schoolByPower[item.id];
       if (power && die(item.value)) result.powers[power] = die(item.value);
-      else if (techniques.some(t => t.id === item.id) && result.techniques.length < 3) result.techniques.push(item.id);
+      else if (techniques.some(t => t.id === item.id || t.id === 'prior-'+item.id) && result.techniques.length < 3) result.techniques.push(techniques.find(t => t.id === item.id || t.id === 'prior-'+item.id).id);
       else notes.push(`Прежняя покупка: ${text(item.name) || text(item.id)} ${text(String(item.value ?? ''))}`);
     }
     if (forge && text(source.notes, 6000)) notes.unshift(text(source.notes, 6000));
