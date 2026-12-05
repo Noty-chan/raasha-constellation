@@ -1,6 +1,6 @@
 import {extras,kindNames,extraLevels,extraValue,extraCost,extraLabel} from './extras.js';
 import {importBuilder} from './migration.js';
-import {attributes,skills,schools,techniques,dice} from './data.js';import {fresh,load,save,cost,baseComplete,loadWarning,recoveryCopies,readRecovery} from './store.js';import {mapView,openAtlas} from './map.js';
+import {attributes,skills,schools,techniques,dice} from './data.js';import {fresh,load,save,cost,baseComplete,loadWarning,recoveryCopies,readRecovery} from './store.js';import {mapView,openAtlas} from './map.js?v=20261206-2';
 let state=load(),tab='map',selected='kin';const view=document.querySelector('#view');const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function notify(s){let e=document.querySelector('#message');e.textContent=s;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),3000)}
 function controls(type,name,value){return `<div class="dice">${dice.map(d=>`<button data-die="${d}" data-type="${type}" data-name="${esc(name)}" aria-pressed="${value===d}" class="${value===d?'active':''}">d${d}</button>`).join('')}</div>`}
