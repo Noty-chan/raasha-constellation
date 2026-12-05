@@ -83,6 +83,10 @@ export function importBuilder(payload) {
     warnings.push('Цены и стартовые оценки в новой версии отличаются. Проверь импортированные покупки и бюджет.');
     const custom=extractCustomCatalog(payload);
     result.customEntries=[...custom.schools.map(s=>({id:s.id,kind:'school',name:s.name,desc:s.desc})),...custom.cards.map(c=>({id:c.id,kind:c.kind==='sfx'?'sfx':'idea',school:c.school,cost:c.price,name:c.name,desc:c.desc}))].slice(0,30);
+    for (const purchase of purchases) {
+      const card=custom.cards.find(item=>item.originalId===purchase.id&&item.kind==='sfx');
+      if(card&&result.customEntries.some(item=>item.id===card.id)&&result.techniques.length<3&&!result.techniques.includes(card.id))result.techniques.push(card.id);
+    }
     warnings.push(...custom.warnings);
     if(custom.schools.length+custom.cards.length>30)warnings.push('Часть записей остаётся только в исходном архиве из-за лимита листа.');
     result.legacyArchive = payload;
