@@ -45,3 +45,4 @@ input, select, textarea { border-radius: 0; border-width: 0 0 1px; background: #
 .atlas-point.inspected .atlas-point-label{opacity:1}.atlas-point.inspected .halo{stroke:#fff1ca;stroke-width:4}
 .atlas-sectors{scrollbar-width:none;-ms-overflow-style:none}.atlas-sectors::-webkit-scrollbar{display:none}.atlas-point[data-status="entry"] .halo{stroke:#f5d399;stroke-width:4}.atlas-point[data-status="available"] .core{fill:#fff0bd}.atlas-point[data-status="locked"]{opacity:.42}.atlas-branch.lit{stroke:#ffd288;stroke-width:6;opacity:1}
 .skill-group h4{margin:24px 0 5px;color:#d4b68a;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}.skill-group:first-of-type h4{margin-top:8px}
+.skill-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 44px}.skill-group h4{margin-top:20px}@media(max-width:800px){.skill-groups{grid-template-columns:1fr}}

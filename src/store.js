@@ -1,5 +1,5 @@
 import {visibleSkills} from './visible-skills.js?v=20261206-4';
-import {extras,extraCost,extraValue} from './extras.js';
+import {extras,extraCost,extraValue} from './extras.js?v=20261206-6';
 import {attributes,skills,steps} from './data.js';
 const key='raasha-constellation-v1';
 export function fresh(){return {name:'Рааша Шаадрин',attrs:Object.fromEntries(attributes.map((n,i)=>[n,[8,6,6,4][i]])),skills:Object.fromEntries(skills.map((n,i)=>[n,[8,6,6,6][i]||4])),dist:['','',''],affiliation:'solo',powers:{},techniques:[],notes:'',customEntries:[],extras:[],extraValues:{}};}
@@ -53,7 +53,7 @@ export function cost(s,techniques){
   }
   let total=price(s.attrs,[8,6,6,4])+price(Object.fromEntries(visibleSkills.map(name=>[name,s.skills[name]??4])),[8,6,6,6]);
   // Hidden power choices remain in the saved draft but do not consume the temporary visible budget.
-  total+=(Array.isArray(s.extras)?s.extras:[]).reduce((sum,id)=>sum+(()=>{const item=extras.find(item=>item.id===id);return item&&item.kind!=='ability'?extraCost(item,extraValue(item,s)):0})(),0);
+  total+=(Array.isArray(s.extras)?s.extras:[]).reduce((sum,id)=>sum+(()=>{const item=extras.find(item=>item.id===id);return item&&item.catalogVisible?extraCost(item,extraValue(item,s)):0})(),0);
   return total;
 }
 export function baseComplete(s){

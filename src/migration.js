@@ -1,6 +1,6 @@
-import {extras,extraLevels} from './extras.js';
+import {extras,extraLevels} from './extras.js?v=20261206-6';
 import {extractCustomCatalog} from './custom-migration.js';
-import {fresh, cost} from './store.js?v=20261206-4';
+import {fresh, cost} from './store.js?v=20261206-6';
 import {attributes, skills, schools, techniques} from './data.js';
 
 const dice = [4, 6, 8, 10, 12];
