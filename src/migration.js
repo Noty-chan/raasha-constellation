@@ -20,7 +20,8 @@ export function importBuilder(payload) {
   const forge = payload.version === 1 && plain(payload.draft) && !payload.kind;
   const claude = payload.format === 'skazy-kalashtar-builder' && plain(payload.build);
   if (!current && !forge && !claude) throw Error('Формат файла не распознан.');
-  const source = current ? payload.state : forge ? payload.draft : payload.build;
+  let source = current ? payload.state : forge ? payload.draft : payload.build;
+  if(current && Array.isArray(source?.customEntries) && Array.isArray(source?.techniques)){const entries=source.customEntries.map((item,i)=>item&&typeof item==='object'?{...item,id:item.id||'custom-legacy-'+i}:item);source={...source,customEntries:entries,techniques:source.techniques.map(id=>{const match=typeof id==='string'?/^custom-tech-(\d+)$/.exec(id):null;return match&&entries[+match[1]]?entries[+match[1]].id:id})};}
   if (!plain(source)) throw Error('В файле отсутствует лист персонажа.');
   const result = fresh();
   const warnings = [];
@@ -54,11 +55,11 @@ export function importBuilder(payload) {
         if (!schools.some(s => s.id === id && s.power) || !(value === 0 || [6, 8, 10, 12].includes(value))) throw Error('В черновике есть неизвестная сила или оценка.');
         if (value) result.powers[id] = value;
       }
-      if (source.techniques.length > 3 || source.techniques.some(id => typeof id !== 'string' || !techniques.some(t => t.id === id))) throw Error('В черновике есть неизвестные приёмы или превышен лимит трёх приёмов.');
+      if (source.techniques.length > 3 || source.techniques.some(id => typeof id !== 'string' || (!techniques.some(t => t.id === id) && !(Array.isArray(source.customEntries)&&source.customEntries.slice(0,30).some(t=>t?.id===id&&t.kind==='sfx'))))) throw Error('В черновике есть неизвестные приёмы или превышен лимит трёх приёмов.');
       result.techniques = [...new Set(source.techniques)];
       result.notes = [text(source.notes, 6000), ...notes].filter(Boolean).join('\n').slice(0, 6000);
       if (plain(source.legacyArchive)) result.legacyArchive = source.legacyArchive;
-      if (Array.isArray(source.customEntries)) result.customEntries=source.customEntries.slice(0,30).filter(plain).map(item=>({name:text(item.name,100),desc:text(item.desc,1000)}));
+      if (Array.isArray(source.customEntries)) result.customEntries=source.customEntries.slice(0,30).filter(plain).map(item=>({id:text(item.id,100),kind:['idea','school','sfx'].includes(item.kind)?item.kind:'idea',school:text(item.school,100),cost:Math.max(0,Math.min(99,Number(item.cost)||0)),name:text(item.name,100),desc:text(item.desc,1000)}));
       if (notes.length) warnings.push('Неизвестные черты перенесены в заметки, проверь их.');
     }
   } else {
@@ -81,7 +82,7 @@ export function importBuilder(payload) {
     if (claude && text(payload.notes?.general, 6000)) notes.unshift(text(payload.notes.general, 6000));
     warnings.push('Цены и стартовые оценки в новой версии отличаются. Проверь импортированные покупки и бюджет.');
     const custom=extractCustomCatalog(payload);
-    result.customEntries=[...custom.schools.map(s=>({name:'Школа: '+s.name,desc:s.desc})),...custom.cards.map(c=>({name:c.name,desc:c.desc}))].slice(0,30);
+    result.customEntries=[...custom.schools.map(s=>({id:s.id,kind:'school',name:s.name,desc:s.desc})),...custom.cards.map(c=>({id:c.id,kind:c.kind==='sfx'?'sfx':'idea',school:c.school,cost:c.price,name:c.name,desc:c.desc}))].slice(0,30);
     warnings.push(...custom.warnings);
     if(custom.schools.length+custom.cards.length>30)warnings.push('Часть записей остаётся только в исходном архиве из-за лимита листа.');
     result.legacyArchive = payload;

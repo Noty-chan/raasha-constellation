@@ -16,7 +16,9 @@ export function load(){
     if(Object.keys(x.attrs).some(name=>!attributes.includes(name))||Object.keys(x.skills).some(name=>!skills.includes(name))||Object.values(x.attrs).some(d=>!validDie(d))||Object.values(x.skills).some(d=>!validDie(d))||Object.values(x.powers).some(d=>![0,6,8,10,12].includes(d))||x.dist.some(v=>typeof v!=='string')||x.techniques.some(v=>typeof v!=='string'))throw Error('invalid');
     const initial=fresh();
     invalidRaw=null;
-    return {...initial,...x,attrs:{...initial.attrs,...x.attrs},skills:{...initial.skills,...x.skills}};
+    const customEntries=(x.customEntries||[]).map((item,i)=>({...item,id:item.id||'custom-legacy-'+i}));
+    const techniques=x.techniques.map(id=>{const match=/^custom-tech-(\d+)$/.exec(id);return match&&customEntries[+match[1]]?customEntries[+match[1]].id:id});
+    return {...initial,...x,customEntries,techniques,attrs:{...initial.attrs,...x.attrs},skills:{...initial.skills,...x.skills}};
   } catch {
     loadWarning='Сохранение повреждено. Создан временный лист; исходные данные пока остаются в браузере.';
     return fresh();
@@ -47,7 +49,7 @@ export function cost(s,techniques){
   }
   let total=price(s.attrs,[8,6,6,4])+price(s.skills,[8,6,6,6]);
   for(const n of Object.values(s.powers))if(n)for(const d of [6,8,10,12])if(d<=n)total+=({6:5,8:4,10:6,12:8})[d];
-  total+=s.techniques.reduce((a,id)=>a+(techniques.find(t=>t.id===id)?.cost||0),0);return total;
+  total+=s.techniques.reduce((a,id)=>a+(s.customEntries?.find(t=>t.id===id)?.cost ?? techniques.find(t=>t.id===id)?.cost ?? 0),0);return total;
 }
 export function baseComplete(s){
  const covers=(values,base)=>{let actual=Object.values(values).sort((a,b)=>b-a);return base.sort((a,b)=>b-a).every((die,i)=>actual[i]>=die)};
