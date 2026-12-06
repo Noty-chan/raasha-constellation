@@ -1,4 +1,4 @@
-import {openPrintSheet} from './print-sheet.js?v=20261206-2';
+import {openPrintSheet} from './print-sheet.js?v=20261206-3';
 import {skillGroups,visibleSkills} from './visible-skills.js?v=20261206-4';
 import {buildPaths,pathStatus,removalBreaksPath} from './paths.js?v=20261206-3';
 import {extras,kindNames,extraLevels,extraValue,extraCost,extraLabel} from './extras.js?v=20261206-6';
